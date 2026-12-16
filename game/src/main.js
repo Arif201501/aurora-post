@@ -93,6 +93,7 @@ function startLevel(index) {
   S.lensCharges = 3; S.lensActive = false; S.lensUsed = 0;
   S.timeLeft = S.scene.spec.time;
   S.paused = false; S.over = false; S.won = false;
+  S.relaxAtStart = S.relax; S.relaxUsed = S.relax; S.mapFromEnd = false;
   S.wrongMarks = []; S.cooldownUntil = 0;
   S.cross = { x: W / 2, y: H / 2, show: false };
   S.zoom = false;
@@ -252,7 +253,7 @@ function markAt(x, y, side) {
     sfx.playWrong();
     const recent = S.wrongMarks.filter((m) => now - m.at < 4000).length;
     const penalty = timeCut > 0
-      ? `−${deducted}, −${Number(timeCut.toFixed(1))}s` : `−${deducted}`;
+      ? `−${deducted}, −${timeCut < 0.05 ? '<0.1' : Number(timeCut.toFixed(1))}s` : `−${deducted}`;
     if (recent >= 3) {
       S.cooldownUntil = now + 1000;
       toast(`Three wrong taps — one slow breath. ${penalty}.`);
@@ -308,8 +309,8 @@ function setLens(on) {
 function starsEarned() {
   if (!S.won) return 0;
   const timeShare = S.scene.spec.time > 0 ? S.timeLeft / S.scene.spec.time : 1;
-  if (S.hintsUsed === 0 && S.wrong <= 2 && (S.relax || timeShare >= 0.4) && S.lensUsed <= 1) return 3;
-  if (S.hintsUsed <= 1 && S.wrong <= 5 && (S.relax || timeShare >= 0.25)) return 2;
+  if (S.hintsUsed === 0 && S.wrong <= 2 && (S.relaxAtStart || timeShare >= 0.4) && S.lensUsed <= 1) return 3;
+  if (S.hintsUsed <= 1 && S.wrong <= 5 && (S.relaxAtStart || timeShare >= 0.25)) return 2;
   return 1;
 }
 
@@ -318,7 +319,7 @@ function finishLevel(won) {
   S.won = won;
   setLens(false);
   let bonus = 0;
-  if (won && !S.relax && S.scene.spec.time > 0) {
+  if (won && !S.relaxUsed && S.scene.spec.time > 0) {
     bonus = Math.ceil(S.timeLeft) * 10;
     S.score += bonus;
   }
@@ -358,6 +359,13 @@ function closeOverlays() {
   $('overlay-map').classList.remove('open');
   $('overlay-end').classList.remove('open');
   if (S.mapPause) { S.mapPause = false; S.paused = false; syncHud(); }
+  if (S.mapFromEnd && S.over) {
+    // Map was opened from the results dialog: closing it returns there,
+    // never to a dead finished board.
+    S.mapFromEnd = false;
+    $('overlay-end').classList.add('open');
+    if (!SHOT) $('btn-end-next').focus();
+  }
 }
 
 function openMap() {
@@ -416,6 +424,7 @@ $('btn-zoom').addEventListener('click', () => {
 });
 $('btn-relax').addEventListener('click', () => {
   S.relax = !S.relax;
+  if (S.relax) S.relaxUsed = true; // mid-level Relax forfeits the time bonus
   toast(S.relax ? 'Relax mode: no clock, no time penalty.' : 'Timed mode: the dawn is coming.');
   saveProgress(); sfx.playClick(); syncHud();
 });
@@ -453,7 +462,11 @@ lensBtn.addEventListener('click', (e) => {
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) {
   lensBtn.addEventListener(ev, () => setLens(false));
 }
-$('btn-end-map').addEventListener('click', () => { closeOverlays(); openMap(); });
+$('btn-end-map').addEventListener('click', () => {
+  $('overlay-end').classList.remove('open');
+  openMap();
+  S.mapFromEnd = true;
+});
 $('btn-end-retry').addEventListener('click', () => startLevel(S.level));
 $('btn-end-next').addEventListener('click', () => {
   if (S.won) startLevel(S.level === 11 ? 0 : S.level + 1);

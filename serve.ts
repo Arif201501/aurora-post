@@ -3,7 +3,7 @@
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(fileURLToPath(new URL('.', import.meta.url)), 'game');
@@ -24,7 +24,7 @@ createServer(async (req, res) => {
     let path = decodeURIComponent(url.pathname);
     if (path === '/') path = '/index.html';
     const file = normalize(join(root, path));
-    if (!file.startsWith(root)) throw new Error('outside root');
+    if (file !== root && !file.startsWith(root + sep)) throw new Error('outside root');
     const body = await readFile(file);
     res.writeHead(200, { 'content-type': types[extname(file)] || 'application/octet-stream' });
     res.end(body);

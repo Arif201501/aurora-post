@@ -38,10 +38,11 @@ function glow(g, x, y, r, colour) {
   grad.addColorStop(0, colour); grad.addColorStop(1, 'rgba(255,220,130,0)');
   g.fillStyle = grad; circle(g, x, y, r, grad);
 }
-function pattern(g, obj, x, y, w, h, ellipseClip = false) {
+function pattern(g, obj, x, y, w, h, clipShape = 'round') {
   if (obj.pat === 'plain') return;
   g.save(); g.beginPath();
-  if (ellipseClip) g.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+  if (clipShape === true) g.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+  else if (clipShape === 'round') g.roundRect(x, y, w, h, Math.min(w, h) * 0.22);
   else g.rect(x, y, w, h);
   g.clip();
   if (obj.pat === 'stripe') {
@@ -240,7 +241,7 @@ const PAINTERS = {
     rrect(g, o.x - 16, o.y - o.s * 0.62, 32, 22, 3, '#ffffff'); outline(g, 2);
     line(g, o.x - 16, o.y - o.s * 0.62, o.x, o.y - o.s * 0.62 + 12, '#c23b4e', 2);
     line(g, o.x + 16, o.y - o.s * 0.62, o.x, o.y - o.s * 0.62 + 12, '#c23b4e', 2);
-    const fx = o.x + (o.flip ? -o.s * 0.62 : o.s * 0.62);
+    const fx = Math.max(24, Math.min(W - 24, o.x + (o.flip ? -o.s * 0.62 : o.s * 0.62)));
     line(g, fx, o.y - o.s * 0.1, fx, o.y - o.s * 0.62, INK, 4);
     rect(g, o.flip ? fx - 22 : fx, o.y - o.s * 0.62, 22, 13, '#ffc857'); outline(g, 2);
   },
@@ -337,7 +338,7 @@ Object.assign(PAINTERS, {
     g.bezierCurveTo(o.x - o.s * 0.58, o.y - o.s * 0.1, o.x - o.s * 0.5, o.y + o.s * 0.5, o.x, o.y + o.s * 0.54);
     g.bezierCurveTo(o.x + o.s * 0.5, o.y + o.s * 0.5, o.x + o.s * 0.58, o.y - o.s * 0.1, o.x + o.s * 0.24, o.y - o.s * 0.52);
     g.closePath(); g.fillStyle = o.c; g.fill(); outline(g);
-    pattern(g, o, o.x - o.s * 0.5, o.y - o.s * 0.3, o.s, o.s * 0.8);
+    pattern(g, o, o.x - o.s * 0.5, o.y - o.s * 0.3, o.s, o.s * 0.8, true);
     ellipse(g, o.x, o.y - o.s * 0.52, o.s * 0.26, 8, '#3a2417'); outline(g, 2);
     for (let i = 0; i < o.n; i++) {
       const fx = o.n === 1 ? 0 : -0.26 + (i / (o.n - 1)) * 0.52;
