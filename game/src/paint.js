@@ -38,19 +38,19 @@ function glow(g, x, y, r, colour) {
   grad.addColorStop(0, colour); grad.addColorStop(1, 'rgba(255,220,130,0)');
   g.fillStyle = grad; circle(g, x, y, r, grad);
 }
-function pattern(g, obj, x, y, w, h, clipShape = 'round') {
+function pattern(g, obj, x, y, w, h, clipShape = 6) {
   if (obj.pat === 'plain') return;
   g.save(); g.beginPath();
   if (clipShape === true) g.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
-  else if (clipShape === 'round') g.roundRect(x, y, w, h, Math.min(w, h) * 0.22);
+  else if (typeof clipShape === 'number') g.roundRect(x, y, w, h, clipShape);
   else g.rect(x, y, w, h);
   g.clip();
   if (obj.pat === 'stripe') {
     g.fillStyle = 'rgba(255,255,255,.55)';
-    for (let i = -2; i < 6; i++) rect(g, x + i * 18, y, 8, h);
+    for (let i = -2; i * 18 < w + 18; i++) rect(g, x + i * 18, y, 8, h);
   } else {
     g.fillStyle = 'rgba(255,255,255,.7)';
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) circle(g, x + 10 + i * (w / 4), y + 9 + j * (h / 3), 4);
+    for (let i = 0; i * 26 < w; i++) for (let j = 0; j * 24 < h; j++) circle(g, x + 10 + i * 26, y + 9 + j * 24, 4);
   }
   g.restore();
 }
@@ -131,7 +131,7 @@ const PAINTERS = {
   cabin(g, o) {
     const w = o.s * 1.25, h = o.s * 0.78, x = o.x - w / 2, y = o.y - h / 2;
     rrect(g, x, y + h * 0.28, w, h * 0.72, 6, o.c); outline(g);
-    pattern(g, o, x, y + h * 0.28, w, h * 0.72);
+    pattern(g, o, x, y + h * 0.28, w, h * 0.72, 6);
     tri(g, x - 12, y + h * 0.34, o.x, y - h * 0.34, x + w + 12, y + h * 0.34, '#5c3421'); outline(g);
     tri(g, o.x - 34, y - h * 0.02, o.x, y - h * 0.34, o.x + 34, y - h * 0.02, '#ffffff');
     rect(g, x + w * 0.72, y - h * 0.3, 16, 34, '#7a4a3a'); outline(g, 2);
@@ -146,7 +146,7 @@ const PAINTERS = {
   hut(g, o) {
     const w = o.s * 1.2, h = o.s * 0.8, x = o.x - w / 2, y = o.y - h / 2;
     rrect(g, x, y + h * 0.3, w, h * 0.7, 6, o.c); outline(g);
-    pattern(g, o, x, y + h * 0.3, w, h * 0.7);
+    pattern(g, o, x, y + h * 0.3, w, h * 0.7, 6);
     tri(g, x - 16, y + h * 0.38, o.x, y - h * 0.42, x + w + 16, y + h * 0.38, '#c9a24b'); outline(g);
     for (let i = 0; i < 5; i++) line(g, x + 8 + i * (w / 5), y + h * 0.3, o.x, y - h * 0.36, 'rgba(90,60,20,.5)', 3);
     rrect(g, o.x - 14, y + h * 0.54, 28, h * 0.46, 4, '#54381d'); outline(g, 2);
@@ -156,7 +156,7 @@ const PAINTERS = {
     const w = o.s * 1.35, h = o.s * 0.92, x = o.x - w / 2, y = o.y + h / 2;
     tri(g, x, y, o.x, y - h, x + w, y, o.c); outline(g);
     g.save(); g.beginPath(); g.moveTo(x, y); g.lineTo(o.x, y - h); g.lineTo(x + w, y); g.closePath(); g.clip();
-    pattern(g, o, x, y - h, w, h); g.restore();
+    pattern(g, o, x, y - h, w, h, 'rect'); g.restore();
     tri(g, o.x - 24, y, o.x, y - h * 0.58, o.x + 24, y, '#3a2417'); outline(g, 2);
     line(g, o.x, y - h, o.x, y - h - 26, INK, 3);
     tri(g, o.x, y - h - 26, o.x + (o.flip ? -30 : 30), y - h - 18, o.x, y - h - 9, '#ffd166'); outline(g, 2);
@@ -236,7 +236,7 @@ const PAINTERS = {
   mailbox(g, o) {
     rect(g, o.x - 5, o.y + o.s * 0.1, 10, o.s * 0.5, '#5c3a21');
     rrect(g, o.x - o.s * 0.55, o.y - o.s * 0.42, o.s * 1.1, o.s * 0.62, o.s * 0.3, o.c); outline(g);
-    pattern(g, o, o.x - o.s * 0.55, o.y - o.s * 0.42, o.s * 1.1, o.s * 0.62);
+    pattern(g, o, o.x - o.s * 0.55, o.y - o.s * 0.42, o.s * 1.1, o.s * 0.62, o.s * 0.3);
     rect(g, o.x - o.s * 0.34, o.y - o.s * 0.2, o.s * 0.68, 8, INK);
     rrect(g, o.x - 16, o.y - o.s * 0.62, 32, 22, 3, '#ffffff'); outline(g, 2);
     line(g, o.x - 16, o.y - o.s * 0.62, o.x, o.y - o.s * 0.62 + 12, '#c23b4e', 2);
@@ -277,7 +277,7 @@ Object.assign(PAINTERS, {
     g.quadraticCurveTo(o.x + d * o.s * 0.72, o.y + o.s * 0.3, o.x + d * o.s * 0.7, o.y + o.s * 0.02);
     g.strokeStyle = '#8a5a30'; g.lineWidth = 7; g.lineCap = 'round'; g.stroke();
     rrect(g, o.x - o.s * 0.52, o.y - o.s * 0.02, o.s * 1.04, o.s * 0.3, 8, o.c); outline(g);
-    pattern(g, o, o.x - o.s * 0.52, o.y - o.s * 0.02, o.s * 1.04, o.s * 0.3);
+    pattern(g, o, o.x - o.s * 0.52, o.y - o.s * 0.02, o.s * 1.04, o.s * 0.3, 8);
     for (let i = 0; i < o.n; i++) {
       const fx = o.n === 1 ? -0.18 : -0.4 + (i / (o.n - 1)) * 0.52;
       rrect(g, o.x + fx * o.s, o.y - o.s * 0.42, o.s * 0.36, o.s * 0.4, 5,
@@ -307,7 +307,7 @@ Object.assign(PAINTERS, {
   crate(g, o) {
     const w = o.s * 1.1, h = o.s * 0.9, x = o.x - w / 2, y = o.y - h / 2;
     rrect(g, x, y, w, h, 5, o.c); outline(g);
-    pattern(g, o, x, y, w, h);
+    pattern(g, o, x, y, w, h, 5);
     line(g, x, y, x + w, y + h, 'rgba(60,36,16,.65)', 5);
     line(g, x + w, y, x, y + h, 'rgba(60,36,16,.65)', 5);
     rrect(g, o.x - 17, o.y - 11, 34, 22, 3, '#ffffff'); outline(g, 2);
@@ -319,14 +319,14 @@ Object.assign(PAINTERS, {
   barrel(g, o) {
     const w = o.s * 0.86, h = o.s * 1.05, x = o.x - w / 2, y = o.y - h / 2;
     rrect(g, x, y, w, h, 14, o.c); outline(g);
-    pattern(g, o, x, y, w, h);
+    pattern(g, o, x, y, w, h, 14);
     for (const fy of [0.18, 0.5, 0.82]) rect(g, x - 2, y + h * fy - 4, w + 4, 8, '#4a2c17');
     ellipse(g, o.x, y + 4, w / 2, 9, '#c99a63'); outline(g, 2);
   },
   gift(g, o) {
     const w = o.s, h = o.s * 0.86, x = o.x - w / 2, y = o.y - h / 2;
     rrect(g, x, y + 10, w, h - 10, 5, o.c); outline(g);
-    pattern(g, o, x, y + 10, w, h - 10);
+    pattern(g, o, x, y + 10, w, h - 10, 5);
     rrect(g, x - 4, y, w + 8, 16, 5, o.c); outline(g, 2);
     rect(g, o.x - 6, y, 12, h, '#ffd166');
     ellipse(g, o.x - 13, y - 8, 13, 8, '#ffd166'); outline(g, 2);
@@ -392,7 +392,7 @@ Object.assign(PAINTERS, {
       g.fillStyle = o.c; g.fill(); outline(g, 2);
     }
     rrect(g, o.x - o.s * 0.2, o.y - o.s * 0.52, o.s * 0.4, o.s * 0.3, 6, '#a62b4a'); outline(g, 2);
-    pattern(g, o, o.x - o.s * 0.2, o.y - o.s * 0.52, o.s * 0.4, o.s * 0.3);
+    pattern(g, o, o.x - o.s * 0.2, o.y - o.s * 0.52, o.s * 0.4, o.s * 0.3, 6);
     g.beginPath(); g.moveTo(o.x + d * o.s * 0.48, o.y - o.s * 0.12);
     g.quadraticCurveTo(o.x + d * o.s * 0.72, o.y - o.s * 0.5, o.x + d * o.s * 0.78, o.y - o.s * 0.72);
     g.strokeStyle = o.c; g.lineWidth = o.s * 0.2; g.lineCap = 'round'; g.stroke();
@@ -408,7 +408,7 @@ Object.assign(PAINTERS, {
   cart(g, o) {
     const d = o.flip ? -1 : 1;
     rrect(g, o.x - o.s * 0.58, o.y - o.s * 0.3, o.s * 1.16, o.s * 0.52, 8, o.c); outline(g);
-    pattern(g, o, o.x - o.s * 0.58, o.y - o.s * 0.3, o.s * 1.16, o.s * 0.52);
+    pattern(g, o, o.x - o.s * 0.58, o.y - o.s * 0.3, o.s * 1.16, o.s * 0.52, 8);
     for (let i = 0; i < o.n; i++) {
       const fx = o.n === 1 ? -0.16 : -0.48 + (i / (o.n - 1)) * 0.64;
       rrect(g, o.x + fx * o.s, o.y - o.s * 0.66, o.s * 0.32, o.s * 0.36, 5,
@@ -472,7 +472,7 @@ Object.assign(PAINTERS, {
     const d = o.flip ? -1 : 1, w = o.s * 1.55, h = o.s * 0.62;
     const x = o.x - w / 2, y = o.y - h / 2;
     rrect(g, x, y, w, h, 14, o.c); outline(g);
-    pattern(g, o, x, y, w, h);
+    pattern(g, o, x, y, w, h, 14);
     rect(g, x, y + h * 0.62, w, h * 0.16, '#ffc857');
     windows(g, o, x + 18, y + 14, o.n + 2);
     const cabX = d > 0 ? x + w - o.s * 0.42 : x;

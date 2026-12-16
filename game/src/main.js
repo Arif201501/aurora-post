@@ -308,7 +308,10 @@ function setLens(on) {
 
 function starsEarned() {
   if (!S.won) return 0;
-  const timeShare = S.scene.spec.time > 0 ? S.timeLeft / S.scene.spec.time : 1;
+  // Switching Relax on mid-level freezes the clock; that frozen share must
+  // not earn time-based stars either.
+  const timeShare = (S.relaxUsed && !S.relaxAtStart) ? 0
+    : (S.scene.spec.time > 0 ? S.timeLeft / S.scene.spec.time : 1);
   if (S.hintsUsed === 0 && S.wrong <= 2 && (S.relaxAtStart || timeShare >= 0.4) && S.lensUsed <= 1) return 3;
   if (S.hintsUsed <= 1 && S.wrong <= 5 && (S.relaxAtStart || timeShare >= 0.25)) return 2;
   return 1;
@@ -425,7 +428,10 @@ $('btn-zoom').addEventListener('click', () => {
 $('btn-relax').addEventListener('click', () => {
   S.relax = !S.relax;
   if (S.relax) S.relaxUsed = true; // mid-level Relax forfeits the time bonus
-  toast(S.relax ? 'Relax mode: no clock, no time penalty.' : 'Timed mode: the dawn is coming.');
+  toast(S.relax
+    ? (S.relaxAtStart ? 'Relax mode: no clock, no time penalty.'
+       : 'Relax mode: no clock — time bonus and time stars forfeited this stop.')
+    : 'Timed mode: the dawn is coming.');
   saveProgress(); sfx.playClick(); syncHud();
 });
 $('btn-map').addEventListener('click', () => { sfx.playClick(); openMap(); });
