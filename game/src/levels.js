@@ -233,7 +233,14 @@ export function buildLevel(levelIndex) {
     if (kind === 'flip') after.flip = !before.flip;
     if (kind === 'count') after.n = before.n >= 4 ? before.n - 2 : before.n + 2;
     if (kind === 'lit') after.lit = !before.lit;
-    if (kind === 'scale') after.s = Math.round(before.s * (k % 2 ? 1.38 : 0.68));
+    if (kind === 'scale') {
+      let factor = k % 2 ? 1.38 : 0.68;
+      // Never grow an object out of the frame; shrink instead.
+      const grown = before.s * factor;
+      if (before.x - grown * 0.95 < 0 || before.x + grown * 0.95 > W ||
+          before.y - grown * 0.95 < 0 || before.y + grown * 0.8 > H) factor = 0.68;
+      after.s = Math.round(before.s * factor);
+    }
     if (kind === 'move') {
       // Step toward whichever side keeps clear of every other object, so the
       // moved piece never lands hidden behind a neighbour.

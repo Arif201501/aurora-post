@@ -143,7 +143,9 @@ function drawPanel(canvas, side, t) {
   }
   drawScene(g, S.scene.world, objects, t, progress.calm);
   if (S.hintRing && performance.now() < S.hintRing.until) {
-    g.beginPath(); g.arc(S.hintRing.x, S.hintRing.y, 104, 0, Math.PI * 2);
+    const hx = side === 'left' ? S.hintRing.ox : S.hintRing.x;
+    const hy = side === 'left' ? S.hintRing.oy : S.hintRing.y;
+    g.beginPath(); g.arc(hx, hy, 104, 0, Math.PI * 2);
     g.strokeStyle = '#ffc857'; g.lineWidth = 5;
     g.setLineDash([14, 10]); g.stroke(); g.setLineDash([]);
   }
@@ -194,6 +196,11 @@ function frame(now) {
     if (S.timeLeft <= 0) { S.timeLeft = 0; finishLevel(false); }
     syncHud();
   }
+  if (S.paused) {
+    // Lens and hint clocks freeze with the level clock.
+    if (S.lensActive) S.lensUntil += dt * 1000;
+    if (S.hintRing) S.hintRing.until += dt * 1000;
+  }
   if (S.lensActive && now > S.lensUntil) setLens(false);
   if (S.toastUntil && now > S.toastUntil) { $('toast').textContent = ''; S.toastUntil = 0; }
   const t = SHOT ? 4600 : now;
@@ -235,11 +242,12 @@ function markAt(x, y, side) {
     S.wrongMarks.push({ x, y, side, at: now });
     sfx.playWrong();
     const recent = S.wrongMarks.filter((m) => now - m.at < 4000).length;
+    const penalty = (!S.relax && S.scene.spec.time > 0) ? '−25, −3s' : '−25';
     if (recent >= 3) {
       S.cooldownUntil = now + 1000;
-      toast('Three wrong taps — one slow breath. −25, −3s.');
+      toast(`Three wrong taps — one slow breath. ${penalty}.`);
     } else {
-      toast(S.relax ? 'Not a difference. −25.' : 'Not a difference. −25, −3s.');
+      toast(`Not a difference. ${penalty}.`);
     }
     announce('Wrong tap.');
   }
@@ -263,7 +271,7 @@ function useHint() {
   S.hintsUsed += 1;
   S.score = Math.max(0, S.score - 40);
   S.hintReadyAt = now + 6000;
-  S.hintRing = { x: pick.x, y: pick.y, until: now + 2600 };
+  S.hintRing = { x: pick.x, y: pick.y, ox: pick.ox, oy: pick.oy, until: now + 2600 };
   toast('Hint: look inside the gold ring. −40.');
   sfx.playHint();
   syncHud();
@@ -353,7 +361,7 @@ function openMap() {
       return `<button type="button" class="node ${locked ? 'locked' : ''}" data-level="${idx}" ${locked ? 'disabled' : ''}>
         <span class="n">${locked ? '✕' : '✉'} Stop ${idx + 1}</span>
         <span class="s">${stars}</span>
-        <span>${LEVELS[idx].diffs} differences${LEVELS[idx].time ? ` · ${fmtTime(LEVELS[idx].time)}` : ' · no clock'}</span>
+        <span>${LEVELS[idx].diffs} differences · ${S.relax ? '∞ relax' : (LEVELS[idx].time ? fmtTime(LEVELS[idx].time) : 'no clock')}</span>
       </button>`;
     }).join('')}</div>`).join('');
   grid.querySelectorAll('[data-level]').forEach((btn) => {
@@ -424,6 +432,11 @@ $('btn-motion').addEventListener('click', () => {
 });
 const lensBtn = $('btn-lens');
 lensBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); setLens(true); });
+lensBtn.addEventListener('click', (e) => {
+  // Keyboard activation (Enter/Space on the focused button) toggles the lens;
+  // pointer clicks are already handled by pointerdown/up above.
+  if (e.detail === 0) setLens(!S.lensActive);
+});
 for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) {
   lensBtn.addEventListener(ev, () => setLens(false));
 }
@@ -437,7 +450,14 @@ $('btn-end-next').addEventListener('click', () => {
 document.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   const step = event.shiftKey ? 42 : 18;
-  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) event.preventDefault();
+  const overlayOpen = $('overlay-map').classList.contains('open') ||
+                      $('overlay-end').classList.contains('open');
+  if (overlayOpen) {
+    if (key === 'escape') closeOverlays();
+    return;
+  }
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) event.preventDefault();
+  if (key === ' ' && document.activeElement?.tagName !== 'BUTTON') event.preventDefault();
   if (key === 'arrowleft' || key === 'a') S.cross.x = Math.max(0, S.cross.x - step);
   else if (key === 'arrowright' || key === 'd') S.cross.x = Math.min(W, S.cross.x + step);
   else if (key === 'arrowup' || key === 'w') S.cross.y = Math.max(0, S.cross.y - step);
@@ -473,7 +493,7 @@ function setupShot() {
   if (SHOT === 'play') {
     startLevel(5);
     [0, 1, 2].forEach((i) => S.found.add(S.scene.diffs[i].id));
-    S.score = 1450; S.streak = 3; S.bestStreak = 3; S.timeLeft = 84;
+    S.score = 350; S.streak = 3; S.bestStreak = 3; S.timeLeft = 84;
     S.cross = { x: 392, y: 128, show: true };
     toast('Found! +150 · 4 still to find.');
   } else if (SHOT === 'lens') {
@@ -492,7 +512,7 @@ function setupShot() {
   } else if (SHOT === 'win') {
     startLevel(5);
     S.scene.diffs.forEach((d) => S.found.add(d.id));
-    S.score = 1150; S.streak = 7; S.bestStreak = 7; S.timeLeft = 71;
+    S.score = 1100; S.streak = 7; S.bestStreak = 7; S.timeLeft = 71;
     toast('');
     finishLevel(true);
   }

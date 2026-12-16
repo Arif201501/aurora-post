@@ -239,7 +239,10 @@ const PAINTERS = {
     line(g, o.x + o.s * 0.26, o.y - o.s * 0.2, o.x + o.s * 0.62, o.y - o.s * 0.4, '#5c3a21', 5);
   },
   snowball(g, o) {
-    for (let i = 0; i < o.n; i++) { circle(g, o.x - 16 + i * 30, o.y + (i % 2) * 8, o.s * 0.34, o.c); outline(g, 2); }
+    for (let i = 0; i < o.n; i++) {
+      const fx = o.n === 1 ? 0 : -0.42 + (i / (o.n - 1)) * 0.84;
+      circle(g, o.x + fx * o.s, o.y + (i % 2) * 8, o.s * 0.3, o.c); outline(g, 2);
+    }
     circle(g, o.x + 6, o.y - o.s * 0.34, o.s * 0.24, o.c); outline(g, 2);
   },
 };
@@ -314,19 +317,24 @@ Object.assign(PAINTERS, {
     g.closePath(); g.fillStyle = o.c; g.fill(); outline(g);
     pattern(g, o, o.x - o.s * 0.5, o.y - o.s * 0.3, o.s, o.s * 0.8);
     ellipse(g, o.x, o.y - o.s * 0.52, o.s * 0.26, 8, '#3a2417'); outline(g, 2);
-    for (let i = 0; i < o.n; i++) circle(g, o.x - o.s * 0.26 + i * o.s * 0.26, o.y + o.s * 0.12, 5, '#ffd166');
+    for (let i = 0; i < o.n; i++) {
+      const fx = o.n === 1 ? 0 : -0.26 + (i / (o.n - 1)) * 0.52;
+      circle(g, o.x + fx * o.s, o.y + o.s * 0.12, 5, '#ffd166');
+    }
   },
   sign(g, o) {
+    const boardGap = Math.min(o.s * 0.34, (o.s * 0.92) / Math.max(1, o.n));
     rect(g, o.x - 6, o.y - o.s * 0.5, 12, o.s * 1.05, '#6e4a26'); outline(g, 2);
     const d = o.flip ? -1 : 1;
     for (let i = 0; i < o.n; i++) {
-      const y = o.y - o.s * 0.48 + i * o.s * 0.34, dir = i % 2 ? -d : d;
+      const y = o.y - o.s * 0.48 + i * boardGap, dir = i % 2 ? -d : d;
       g.beginPath();
+      const bh = Math.min(o.s * 0.26, boardGap * 0.8);
       g.moveTo(o.x - dir * o.s * 0.18, y); g.lineTo(o.x + dir * o.s * 0.52, y);
-      g.lineTo(o.x + dir * o.s * 0.68, y + o.s * 0.13); g.lineTo(o.x + dir * o.s * 0.52, y + o.s * 0.26);
-      g.lineTo(o.x - dir * o.s * 0.18, y + o.s * 0.26); g.closePath();
+      g.lineTo(o.x + dir * o.s * 0.68, y + bh / 2); g.lineTo(o.x + dir * o.s * 0.52, y + bh);
+      g.lineTo(o.x - dir * o.s * 0.18, y + bh); g.closePath();
       g.fillStyle = i % 2 ? '#2e8b8b' : o.c; g.fill(); outline(g, 2);
-      circle(g, o.x + dir * o.s * 0.3, y + o.s * 0.13, 5, '#ffffff');
+      circle(g, o.x + dir * o.s * 0.3, y + bh / 2, 5, '#ffffff');
     }
   },
   fence(g, o) {
