@@ -242,13 +242,29 @@ export function buildLevel(levelIndex) {
       after.s = Math.round(before.s * factor);
     }
     if (kind === 'move') {
-      // Step toward whichever side keeps clear of every other object, so the
-      // moved piece never lands hidden behind a neighbour.
+      // Step to whichever nearby spot stays visible: score by painter extent
+      // (not just centre distance) and penalise overlap with objects drawn
+      // later (larger y paints on top), so the moved piece never lands
+      // hidden behind a neighbour's canopy or roof.
       const others = objects.filter((_, j) => j !== idx);
-      const clearance = (dx) => Math.min(...others.map((o) => Math.hypot(before.x + dx - o.x, before.y - o.y)), 999);
-      const options = [64, -64].filter((dx) => before.x + dx >= 48 && before.x + dx <= W - 48);
-      const dx = options.sort((a, b) => clearance(b) - clearance(a))[0] ?? 64;
+      const selfR = before.s * 0.45;
+      const score = (nx, ny) => {
+        let worst = 999;
+        for (const o of others) {
+          const dist = Math.hypot(nx - o.x, ny - o.y);
+          const gap = dist - (selfR + o.s * 0.72);
+          const weighted = o.y > before.y ? gap * 3 : gap;
+          if (weighted < worst) worst = weighted;
+        }
+        return worst;
+      };
+      const options = [[64, 0], [-64, 0], [48, -44], [-48, -44], [48, 44], [-48, 44], [0, -60], [0, 60]]
+        .filter(([dx, dy]) => before.x + dx >= 48 && before.x + dx <= W - 48 &&
+                              before.y + dy >= 48 && before.y + dy <= H - 40);
+      const [dx, dy] = options.sort((a, b) =>
+        score(before.x + b[0], before.y + b[1]) - score(before.x + a[0], before.y + a[1]))[0] ?? [64, 0];
       after.x = before.x + dx;
+      after.y = before.y + dy;
     }
     if (kind === 'swap') after.kind = SWAP[before.kind];
     return { id: k, kind, x: after.x, y: after.y, ox: before.x, oy: before.y,

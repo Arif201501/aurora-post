@@ -133,8 +133,11 @@ const PAINTERS = {
     rect(g, x + w * 0.72, y - h * 0.3, 16, 34, '#7a4a3a'); outline(g, 2);
     rrect(g, o.x - 15, y + h * 0.52, 30, h * 0.48, 4, '#4a2c17'); outline(g, 2);
     circle(g, o.x + 8, y + h * 0.76, 3.5, '#ffc857');
-    windows(g, o, x + 14, y + h * 0.44, Math.min(o.n, 2));
-    windows(g, o, x + w - 14 - Math.max(0, o.n - 2) * 26, y + h * 0.44, Math.max(0, o.n - 2));
+    for (let i = 0; i < o.n; i++) {
+      const fx = o.n === 1 ? 0 : -0.36 + (i / (o.n - 1)) * 0.72;
+      rrect(g, o.x + fx * w - 9, y + h * 0.34, 18, 22, 3, o.lit ? '#ffd166' : '#33405e');
+      outline(g, 2);
+    }
   },
   hut(g, o) {
     const w = o.s * 1.2, h = o.s * 0.8, x = o.x - w / 2, y = o.y - h / 2;
@@ -153,7 +156,10 @@ const PAINTERS = {
     tri(g, o.x - 24, y, o.x, y - h * 0.58, o.x + 24, y, '#3a2417'); outline(g, 2);
     line(g, o.x, y - h, o.x, y - h - 26, INK, 3);
     tri(g, o.x, y - h - 26, o.x + (o.flip ? -30 : 30), y - h - 18, o.x, y - h - 9, '#ffd166'); outline(g, 2);
-    for (let i = 0; i < o.n; i++) circle(g, x + 18 + i * 22, y - 8, 5, '#ffd166');
+    for (let i = 0; i < o.n; i++) {
+      const fx = o.n === 1 ? 0.5 : 0.14 + (i / (o.n - 1)) * 0.72;
+      circle(g, x + fx * w, y - 8, 5, '#ffd166');
+    }
   },
   pine(g, o) {
     const h = o.s * 1.5;
@@ -162,7 +168,10 @@ const PAINTERS = {
       const w = o.s * (1.05 - i * 0.26), y = o.y + h * 0.3 - i * h * 0.3;
       tri(g, o.x - w / 2, y, o.x, y - h * 0.42, o.x + w / 2, y, o.c); outline(g, 2);
     }
-    for (let i = 0; i < o.n; i++) circle(g, o.x - 22 + i * 20, o.y - h * 0.08 + (i % 2) * 26, 5, '#ff6b8a');
+    for (let i = 0; i < o.n; i++) {
+      const fx = o.n === 1 ? 0 : -0.3 + (i / (o.n - 1)) * 0.6;
+      circle(g, o.x + fx * o.s, o.y - h * 0.08 + (i % 2) * 26, 5, '#ff6b8a');
+    }
   },
   palm(g, o) {
     const h = o.s * 1.35, bend = o.flip ? -26 : 26;
@@ -176,13 +185,19 @@ const PAINTERS = {
                          o.x + bend + Math.cos(a) * o.s * 0.85, o.y - h * 0.5 - Math.sin(a) * o.s * 0.28 + 22);
       g.strokeStyle = o.c; g.lineWidth = 8; g.stroke();
     }
-    for (let i = 0; i < o.n; i++) circle(g, o.x + bend - 12 + i * 13, o.y - h * 0.44, 7, '#6e4a26');
+    for (let i = 0; i < o.n; i++) {
+      const fx = o.n === 1 ? 0 : -14 + (i / (o.n - 1)) * 28;
+      circle(g, o.x + bend + fx, o.y - h * 0.44, 7, '#6e4a26');
+    }
   },
   tree(g, o) {
     rect(g, o.x - 9, o.y + o.s * 0.1, 18, o.s * 0.55, '#5c3a21'); outline(g, 2);
     const blobs = [[0, -0.42, 0.52], [-0.4, -0.12, 0.4], [0.4, -0.12, 0.4], [0, -0.05, 0.46]];
     for (const [dx, dy, r] of blobs) { circle(g, o.x + dx * o.s, o.y + dy * o.s, r * o.s, o.c); outline(g, 2); }
-    for (let i = 0; i < o.n; i++) circle(g, o.x - o.s * 0.36 + i * o.s * 0.24, o.y - o.s * (0.18 + (i % 2) * 0.3), 6, '#ffb347');
+    for (let i = 0; i < o.n; i++) {
+      const fx = o.n === 1 ? 0 : -0.36 + (i / (o.n - 1)) * 0.72;
+      circle(g, o.x + fx * o.s, o.y - o.s * (0.18 + (i % 2) * 0.3), 6, '#ffb347');
+    }
   },
   vine(g, o) {
     for (let v = 0; v < o.n; v++) {
@@ -234,7 +249,10 @@ const PAINTERS = {
     tri(g, o.x, o.y - o.s * 0.56, o.x + (o.flip ? -26 : 26), o.y - o.s * 0.5, o.x, o.y - o.s * 0.46, '#e07b39');
     rect(g, o.x - o.s * 0.2, o.y - o.s * 0.42, o.s * 0.4, 10, '#c23b4e');
     rect(g, o.x + (o.flip ? -o.s * 0.34 : o.s * 0.14), o.y - o.s * 0.42, 12, 30, '#c23b4e');
-    for (let i = 0; i < o.n; i++) circle(g, o.x, o.y - o.s * 0.2 + i * o.s * 0.24, 4, INK);
+    for (let i = 0; i < o.n; i++) {
+      const fy = o.n === 1 ? 0.05 : -0.2 + (i / (o.n - 1)) * 0.62;
+      circle(g, o.x, o.y + fy * o.s, 4, INK);
+    }
     line(g, o.x - o.s * 0.26, o.y - o.s * 0.2, o.x - o.s * 0.62, o.y - o.s * 0.48, '#5c3a21', 5);
     line(g, o.x + o.s * 0.26, o.y - o.s * 0.2, o.x + o.s * 0.62, o.y - o.s * 0.4, '#5c3a21', 5);
   },
@@ -257,7 +275,8 @@ Object.assign(PAINTERS, {
     rrect(g, o.x - o.s * 0.52, o.y - o.s * 0.02, o.s * 1.04, o.s * 0.3, 8, o.c); outline(g);
     pattern(g, o, o.x - o.s * 0.52, o.y - o.s * 0.02, o.s * 1.04, o.s * 0.3);
     for (let i = 0; i < o.n; i++) {
-      rrect(g, o.x - o.s * 0.4 + i * o.s * 0.42, o.y - o.s * 0.42, o.s * 0.36, o.s * 0.4, 5,
+      const fx = o.n === 1 ? -0.18 : -0.4 + (i / (o.n - 1)) * 0.52;
+      rrect(g, o.x + fx * o.s, o.y - o.s * 0.42, o.s * 0.36, o.s * 0.4, 5,
             i % 2 ? '#2e8b8b' : '#e8a93c');
       outline(g, 2);
       line(g, o.x - o.s * 0.22 + i * o.s * 0.42, o.y - o.s * 0.42,
@@ -364,7 +383,8 @@ Object.assign(PAINTERS, {
     const d = o.flip ? -1 : 1;
     ellipse(g, o.x, o.y, o.s * 0.58, o.s * 0.34, o.c); outline(g, 2);
     for (let i = 0; i < o.n; i++) {
-      g.beginPath(); g.arc(o.x - o.s * 0.24 + i * o.s * 0.42, o.y - o.s * 0.3, o.s * 0.2, Math.PI, 0);
+      const fx = o.n === 1 ? 0 : -0.3 + (i / (o.n - 1)) * 0.6;
+      g.beginPath(); g.arc(o.x + fx * o.s, o.y - o.s * 0.3, o.s * 0.2, Math.PI, 0);
       g.fillStyle = o.c; g.fill(); outline(g, 2);
     }
     rrect(g, o.x - o.s * 0.2, o.y - o.s * 0.52, o.s * 0.4, o.s * 0.3, 6, '#a62b4a'); outline(g, 2);
@@ -386,7 +406,8 @@ Object.assign(PAINTERS, {
     rrect(g, o.x - o.s * 0.58, o.y - o.s * 0.3, o.s * 1.16, o.s * 0.52, 8, o.c); outline(g);
     pattern(g, o, o.x - o.s * 0.58, o.y - o.s * 0.3, o.s * 1.16, o.s * 0.52);
     for (let i = 0; i < o.n; i++) {
-      rrect(g, o.x - o.s * 0.48 + i * o.s * 0.36, o.y - o.s * 0.66, o.s * 0.32, o.s * 0.36, 5,
+      const fx = o.n === 1 ? -0.16 : -0.48 + (i / (o.n - 1)) * 0.64;
+      rrect(g, o.x + fx * o.s, o.y - o.s * 0.66, o.s * 0.32, o.s * 0.36, 5,
             ['#7b4bb7', '#2e8b8b', '#e8a93c'][i % 3]);
       outline(g, 2);
     }
@@ -404,7 +425,7 @@ Object.assign(PAINTERS, {
   cactus(g, o) {
     rrect(g, o.x - o.s * 0.18, o.y - o.s * 0.62, o.s * 0.36, o.s * 1.24, o.s * 0.18, o.c); outline(g, 2);
     for (let i = 0; i < o.n; i++) {
-      const d = i % 2 ? 1 : -1, y = o.y - o.s * (0.1 + i * 0.22);
+      const d = i % 2 ? 1 : -1, y = o.y - o.s * (o.n === 1 ? 0.2 : 0.05 + (i / (o.n - 1)) * 0.4);
       g.beginPath(); g.moveTo(o.x + d * o.s * 0.16, y);
       g.lineTo(o.x + d * o.s * 0.44, y); g.lineTo(o.x + d * o.s * 0.44, y - o.s * 0.34);
       g.strokeStyle = o.c; g.lineWidth = o.s * 0.22; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke();
@@ -418,8 +439,11 @@ Object.assign(PAINTERS, {
     g.lineTo(o.x + o.s * 0.75, o.y - o.s * 0.3); g.lineTo(o.x + o.s * 0.45, o.y + o.s * 0.3);
     g.closePath(); g.fillStyle = o.c; g.fill(); outline(g, 2);
     g.save(); g.clip();
-    for (let i = 0; i < o.n; i++) rect(g, o.x - o.s * 0.75 + i * o.s * 0.38, o.y - o.s * 0.32, o.s * 0.18, o.s * 0.64,
-                                       i % 2 ? '#ffd166' : 'rgba(255,255,255,.55)');
+    for (let i = 0; i < o.n; i++) {
+      const fx = o.n === 1 ? -0.09 : -0.66 + (i / (o.n - 1)) * 1.14;
+      rect(g, o.x + fx * o.s, o.y - o.s * 0.32, o.s * 0.18, o.s * 0.64,
+           i % 2 ? '#ffd166' : 'rgba(255,255,255,.55)');
+    }
     g.restore();
     for (let i = 0; i < 7; i++) line(g, o.x - o.s * 0.68 + i * o.s * 0.2, o.y + o.s * 0.3,
                                      o.x - o.s * 0.72 + i * o.s * 0.2, o.y + o.s * 0.44, '#ffd166', 3);
@@ -542,7 +566,10 @@ Object.assign(PAINTERS, {
     g.moveTo(o.x - o.s * 0.72, o.y + o.s * 0.16); g.lineTo(o.x + o.s * 0.72, o.y + o.s * 0.16);
     g.lineTo(o.x + o.s * 0.46, o.y + o.s * 0.56); g.lineTo(o.x - o.s * 0.46, o.y + o.s * 0.56);
     g.closePath(); g.fillStyle = o.c; g.fill(); outline(g);
-    for (let i = 0; i < o.n; i++) circle(g, o.x - o.s * 0.3 + i * o.s * 0.34, o.y + o.s * 0.34, 8, '#ffd166');
+    for (let i = 0; i < o.n; i++) {
+      const fx = o.n === 1 ? 0 : -0.36 + (i / (o.n - 1)) * 0.72;
+      circle(g, o.x + fx * o.s, o.y + o.s * 0.34, 8, '#ffd166');
+    }
   },
   crab(g, o) {
     const d = o.flip ? -1 : 1;
@@ -574,7 +601,8 @@ Object.assign(PAINTERS, {
     g.closePath(); g.fillStyle = o.c; g.fill(); outline(g);
     pattern(g, o, o.x - o.s * 0.56, o.y - o.s * 0.3, o.s * 1.12, o.s * 0.6);
     for (let i = 0; i < o.n; i++) {
-      g.beginPath(); g.arc(o.x - o.s * 0.32 + i * o.s * 0.32, o.y + o.s * 0.28, o.s * 0.17, Math.PI, 0);
+      const fx = o.n === 1 ? 0 : -0.32 + (i / (o.n - 1)) * 0.64;
+      g.beginPath(); g.arc(o.x + fx * o.s, o.y + o.s * 0.28, o.s * 0.17, Math.PI, 0);
       g.strokeStyle = 'rgba(29,36,64,.6)'; g.lineWidth = 3; g.stroke();
     }
     circle(g, o.x + d * o.s * 0.66, o.y + o.s * 0.08, o.s * 0.2, '#7ab648'); outline(g, 2);

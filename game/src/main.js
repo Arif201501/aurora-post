@@ -49,9 +49,9 @@ function multiplier() {
   return 1;
 }
 
-function fmtTime(sec) {
+function fmtTime(sec, specTime = S.scene ? S.scene.spec.time : 0) {
   if (S.relax) return '∞ relax';
-  if (!S.scene || S.scene.spec.time === 0) return 'no clock';
+  if (!specTime) return 'no clock';
   const s = Math.max(0, Math.ceil(sec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
@@ -189,7 +189,8 @@ function drawPanel(canvas, side, t) {
 
 let lastFrame = performance.now();
 function frame(now) {
-  const dt = Math.min(0.1, (now - lastFrame) / 1000);
+  const rawDt = (now - lastFrame) / 1000;
+  const dt = Math.min(0.1, rawDt);
   lastFrame = now;
   if (!SHOT && !S.over && !S.paused && !S.relax && S.scene.spec.time > 0) {
     S.timeLeft -= dt;
@@ -197,9 +198,14 @@ function frame(now) {
     syncHud();
   }
   if (S.paused) {
-    // Lens and hint clocks freeze with the level clock.
-    if (S.lensActive) S.lensUntil += dt * 1000;
-    if (S.hintRing) S.hintRing.until += dt * 1000;
+    // Every gameplay clock freezes with the level clock, even across a
+    // long hidden-tab pause (rawDt, not the capped dt).
+    const shift = rawDt * 1000;
+    if (S.lensActive) S.lensUntil += shift;
+    if (S.hintRing) S.hintRing.until += shift;
+    if (S.hintReadyAt) S.hintReadyAt += shift;
+    if (S.cooldownUntil) S.cooldownUntil += shift;
+    if (S.toastUntil) S.toastUntil += shift;
   }
   if (S.lensActive && now > S.lensUntil) setLens(false);
   if (S.toastUntil && now > S.toastUntil) { $('toast').textContent = ''; S.toastUntil = 0; }
@@ -237,12 +243,13 @@ function markAt(x, y, side) {
   } else {
     S.wrong += 1;
     S.streak = 0;
-    S.score = Math.max(0, S.score - 25);
+    const deducted = Math.min(25, S.score);
+    S.score -= deducted;
     if (!S.relax && S.scene.spec.time > 0) S.timeLeft = Math.max(0, S.timeLeft - 3);
     S.wrongMarks.push({ x, y, side, at: now });
     sfx.playWrong();
     const recent = S.wrongMarks.filter((m) => now - m.at < 4000).length;
-    const penalty = (!S.relax && S.scene.spec.time > 0) ? '−25, −3s' : '−25';
+    const penalty = (!S.relax && S.scene.spec.time > 0) ? `−${deducted}, −3s` : `−${deducted}`;
     if (recent >= 3) {
       S.cooldownUntil = now + 1000;
       toast(`Three wrong taps — one slow breath. ${penalty}.`);
@@ -269,10 +276,11 @@ function useHint() {
   }, { d: remaining[0], dist: -1 }).d;
   S.hintsLeft -= 1;
   S.hintsUsed += 1;
-  S.score = Math.max(0, S.score - 40);
+  const hintCost = Math.min(40, S.score);
+  S.score -= hintCost;
   S.hintReadyAt = now + 6000;
   S.hintRing = { x: pick.x, y: pick.y, ox: pick.ox, oy: pick.oy, until: now + 2600 };
-  toast('Hint: look inside the gold ring. −40.');
+  toast(`Hint: look inside the gold ring. −${hintCost}.`);
   sfx.playHint();
   syncHud();
 }
@@ -338,6 +346,7 @@ function finishLevel(won) {
     ? (S.level === 11 ? 'Ride the route again' : 'Next stop →')
     : 'Retry in Relax';
   $('overlay-end').classList.add('open');
+  if (!SHOT) $('btn-end-next').focus();
   announce(won ? `Level complete. ${stars} stars. Score ${S.score}.` : 'Time up.');
   syncHud();
 }
@@ -361,13 +370,14 @@ function openMap() {
       return `<button type="button" class="node ${locked ? 'locked' : ''}" data-level="${idx}" ${locked ? 'disabled' : ''}>
         <span class="n">${locked ? '✕' : '✉'} Stop ${idx + 1}</span>
         <span class="s">${stars}</span>
-        <span>${LEVELS[idx].diffs} differences · ${S.relax ? '∞ relax' : (LEVELS[idx].time ? fmtTime(LEVELS[idx].time) : 'no clock')}</span>
+        <span>${LEVELS[idx].diffs} differences · ${S.relax ? '∞ relax' : (LEVELS[idx].time ? fmtTime(LEVELS[idx].time, LEVELS[idx].time) : 'no clock')}</span>
       </button>`;
     }).join('')}</div>`).join('');
   grid.querySelectorAll('[data-level]').forEach((btn) => {
     btn.addEventListener('click', () => { sfx.playClick(); startLevel(Number(btn.dataset.level)); });
   });
   $('overlay-map').classList.add('open');
+  if (!SHOT) $('btn-map-close').focus();
 }
 
 function canvasPoint(event, canvas) {
@@ -427,7 +437,7 @@ $('btn-contrast').addEventListener('click', () => {
 });
 $('btn-motion').addEventListener('click', () => {
   progress.calm = !progress.calm;
-  toast(progress.calm ? 'Calm motion: the lens crossfades slowly.' : 'Full motion on.');
+  toast(progress.calm ? 'Calm motion: the lens blinks slowly.' : 'Full motion on.');
   saveProgress(); sfx.playClick(); syncHud();
 });
 const lensBtn = $('btn-lens');
@@ -450,10 +460,22 @@ $('btn-end-next').addEventListener('click', () => {
 document.addEventListener('keydown', (event) => {
   const key = event.key.toLowerCase();
   const step = event.shiftKey ? 42 : 18;
-  const overlayOpen = $('overlay-map').classList.contains('open') ||
-                      $('overlay-end').classList.contains('open');
-  if (overlayOpen) {
-    if (key === 'escape') closeOverlays();
+  const mapOpen = $('overlay-map').classList.contains('open');
+  const endOpen = $('overlay-end').classList.contains('open');
+  if (mapOpen || endOpen) {
+    if (key === 'escape' && mapOpen) { closeOverlays(); return; }
+    if (key === 'tab') {
+      // Focus trap: Tab cycles only among the open dialog's own controls.
+      const dialog = mapOpen ? $('overlay-map') : $('overlay-end');
+      const focusables = [...dialog.querySelectorAll('button:not([disabled])')];
+      if (!focusables.length) { event.preventDefault(); return; }
+      const idx = focusables.indexOf(document.activeElement);
+      const next = event.shiftKey
+        ? focusables[(idx <= 0 ? focusables.length : idx) - 1]
+        : focusables[(idx + 1) % focusables.length];
+      event.preventDefault();
+      next.focus();
+    }
     return;
   }
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) event.preventDefault();
