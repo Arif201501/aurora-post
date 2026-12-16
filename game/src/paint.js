@@ -41,7 +41,8 @@ function glow(g, x, y, r, colour) {
 function pattern(g, obj, x, y, w, h, clipShape = 6) {
   if (obj.pat === 'plain') return;
   g.save(); g.beginPath();
-  if (clipShape === true) g.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+  if (clipShape && typeof clipShape === 'object') g.arc(clipShape.cx, clipShape.cy, clipShape.r, 0, Math.PI * 2);
+  else if (clipShape === true) g.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
   else if (typeof clipShape === 'number') g.roundRect(x, y, w, h, clipShape);
   else g.rect(x, y, w, h);
   g.clip();
@@ -604,7 +605,8 @@ Object.assign(PAINTERS, {
     ellipse(g, o.x + d * o.s * 0.34, o.y + o.s * 0.34, o.s * 0.24, o.s * 0.13, '#7ab648');
     g.beginPath(); g.arc(o.x, o.y + o.s * 0.3, o.s * 0.56, Math.PI, 0);
     g.closePath(); g.fillStyle = o.c; g.fill(); outline(g);
-    pattern(g, o, o.x - o.s * 0.56, o.y - o.s * 0.3, o.s * 1.12, o.s * 0.6, true);
+    pattern(g, o, o.x - o.s * 0.56, o.y - o.s * 0.3, o.s * 1.12, o.s * 0.6,
+            { cx: o.x, cy: o.y + o.s * 0.3, r: o.s * 0.56 });
     for (let i = 0; i < o.n; i++) {
       const fx = o.n === 1 ? 0 : -0.32 + (i / (o.n - 1)) * 0.64;
       g.beginPath(); g.arc(o.x + fx * o.s, o.y + o.s * 0.28, o.s * 0.17, Math.PI, 0);
