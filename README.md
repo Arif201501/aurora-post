@@ -27,7 +27,7 @@ static file server.
 - Click either picture to mark a difference; markers land on both panels.
 - **Blink lens** (hold `B`): the changed copy flickers against the original,
   blink-comparator style. Three charges, refilled by 3-find streaks.
-- **Hint** (`H`): a gold ring around one remaining difference, −40 points.
+- **Hint** (`H`): a gold ring around one remaining difference, −40 points (score never below zero).
 - Full keyboard play: arrows/WASD move the crosshair on both panels,
   Enter marks, `Z` zooms both pictures together, `P` pause, `R` restart,
   `M` mute.

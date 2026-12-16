@@ -38,9 +38,12 @@ function glow(g, x, y, r, colour) {
   grad.addColorStop(0, colour); grad.addColorStop(1, 'rgba(255,220,130,0)');
   g.fillStyle = grad; circle(g, x, y, r, grad);
 }
-function pattern(g, obj, x, y, w, h) {
+function pattern(g, obj, x, y, w, h, ellipseClip = false) {
   if (obj.pat === 'plain') return;
-  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  g.save(); g.beginPath();
+  if (ellipseClip) g.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+  else g.rect(x, y, w, h);
+  g.clip();
   if (obj.pat === 'stripe') {
     g.fillStyle = 'rgba(255,255,255,.55)';
     for (let i = -2; i < 6; i++) rect(g, x + i * 18, y, 8, h);
@@ -221,7 +224,7 @@ const PAINTERS = {
     line(g, o.x, o.y - o.s * 0.75, o.x, o.y - o.s * 0.42, INK, 3);
     if (o.lit) glow(g, o.x, o.y, o.s * 0.95, 'rgba(255,205,100,.7)');
     ellipse(g, o.x, o.y, o.s * 0.42, o.s * 0.52, o.lit ? o.c : '#6b7280'); outline(g);
-    pattern(g, o, o.x - o.s * 0.42, o.y - o.s * 0.52, o.s * 0.84, o.s * 1.04);
+    pattern(g, o, o.x - o.s * 0.42, o.y - o.s * 0.52, o.s * 0.84, o.s * 1.04, true);
     for (let i = -1; i <= 1; i++) {
       g.beginPath(); g.ellipse(o.x, o.y, Math.abs(i) * o.s * 0.2 + 4, o.s * 0.52, 0, 0, Math.PI * 2);
       g.strokeStyle = 'rgba(29,36,64,.55)'; g.lineWidth = 2; g.stroke();
@@ -279,8 +282,8 @@ Object.assign(PAINTERS, {
       rrect(g, o.x + fx * o.s, o.y - o.s * 0.42, o.s * 0.36, o.s * 0.4, 5,
             i % 2 ? '#2e8b8b' : '#e8a93c');
       outline(g, 2);
-      line(g, o.x - o.s * 0.22 + i * o.s * 0.42, o.y - o.s * 0.42,
-           o.x - o.s * 0.22 + i * o.s * 0.42, o.y - o.s * 0.02, '#ffffff', 4);
+      line(g, o.x + (fx + 0.18) * o.s, o.y - o.s * 0.42,
+           o.x + (fx + 0.18) * o.s, o.y - o.s * 0.02, '#ffffff', 4);
     }
   },
   fox(g, o) {
@@ -420,7 +423,8 @@ Object.assign(PAINTERS, {
              o.x + wx * o.s + Math.cos(a) * o.s * 0.18, o.y + o.s * 0.34 + Math.sin(a) * o.s * 0.18, '#c99a63', 4);
       }
     }
-    line(g, o.x + d * o.s * 0.58, o.y - o.s * 0.05, o.x + d * o.s * 0.92, o.y + o.s * 0.3, '#5c3a21', 7);
+    line(g, o.x + d * o.s * 0.58, o.y - o.s * 0.05,
+         Math.max(6, Math.min(W - 6, o.x + d * o.s * 0.92)), o.y + o.s * 0.3, '#5c3a21', 7);
   },
   cactus(g, o) {
     rrect(g, o.x - o.s * 0.18, o.y - o.s * 0.62, o.s * 0.36, o.s * 1.24, o.s * 0.18, o.c); outline(g, 2);
@@ -490,8 +494,8 @@ Object.assign(PAINTERS, {
     const colours = ['#ff5a4e', '#ffc857', '#7ee08a'];
     for (let i = 0; i < Math.min(o.n + 1, 3); i++) {
       const on = o.lit && i === o.n % 3;
-      if (on) glow(g, o.x, o.y - o.s * 0.62 + i * o.s * 0.24, 34, 'rgba(255,220,130,.8)');
-      circle(g, o.x, o.y - o.s * 0.62 + i * o.s * 0.24, 10, on ? colours[i] : '#5a6478'); outline(g, 2);
+      if (on) glow(g, o.x, o.y - o.s * 0.64 + i * o.s * 0.19, 34, 'rgba(255,220,130,.8)');
+      circle(g, o.x, o.y - o.s * 0.64 + i * o.s * 0.19, 10, on ? colours[i] : '#5a6478'); outline(g, 2);
     }
   },
   parrot(g, o) {
@@ -501,7 +505,7 @@ Object.assign(PAINTERS, {
     g.quadraticCurveTo(o.x + d * o.s * 0.08, o.y + o.s * 0.6, o.x + d * o.s * 0.12, o.y + o.s * 0.34);
     g.closePath(); g.fillStyle = '#2e8b8b'; g.fill(); outline(g, 2);
     ellipse(g, o.x, o.y, o.s * 0.34, o.s * 0.48, o.c); outline(g, 2);
-    pattern(g, o, o.x - o.s * 0.34, o.y - o.s * 0.2, o.s * 0.68, o.s * 0.6);
+    pattern(g, o, o.x - o.s * 0.34, o.y - o.s * 0.2, o.s * 0.68, o.s * 0.6, true);
     ellipse(g, o.x - d * o.s * 0.08, o.y + o.s * 0.08, o.s * 0.2, o.s * 0.34, '#ffd166');
     circle(g, o.x + d * o.s * 0.14, o.y - o.s * 0.52, o.s * 0.27, o.c); outline(g, 2);
     tri(g, o.x + d * o.s * 0.34, o.y - o.s * 0.6, o.x + d * o.s * 0.66, o.y - o.s * 0.44,
@@ -578,7 +582,7 @@ Object.assign(PAINTERS, {
       line(g, o.x + o.s * 0.4, o.y + i * 8, o.x + o.s * 0.78, o.y + o.s * 0.34 + i * 6, o.c, 7);
     }
     ellipse(g, o.x, o.y, o.s * 0.52, o.s * 0.36, o.c); outline(g, 2);
-    pattern(g, o, o.x - o.s * 0.52, o.y - o.s * 0.36, o.s * 1.04, o.s * 0.72);
+    pattern(g, o, o.x - o.s * 0.52, o.y - o.s * 0.36, o.s * 1.04, o.s * 0.72, true);
     for (const side of [-1, 1]) {
       const big = side === d;
       circle(g, o.x + side * o.s * 0.62, o.y - o.s * 0.42, o.s * (big ? 0.3 : 0.2), o.c); outline(g, 2);
@@ -599,7 +603,7 @@ Object.assign(PAINTERS, {
     ellipse(g, o.x + d * o.s * 0.34, o.y + o.s * 0.34, o.s * 0.24, o.s * 0.13, '#7ab648');
     g.beginPath(); g.arc(o.x, o.y + o.s * 0.3, o.s * 0.56, Math.PI, 0);
     g.closePath(); g.fillStyle = o.c; g.fill(); outline(g);
-    pattern(g, o, o.x - o.s * 0.56, o.y - o.s * 0.3, o.s * 1.12, o.s * 0.6);
+    pattern(g, o, o.x - o.s * 0.56, o.y - o.s * 0.3, o.s * 1.12, o.s * 0.6, true);
     for (let i = 0; i < o.n; i++) {
       const fx = o.n === 1 ? 0 : -0.32 + (i / (o.n - 1)) * 0.64;
       g.beginPath(); g.arc(o.x + fx * o.s, o.y + o.s * 0.28, o.s * 0.17, Math.PI, 0);

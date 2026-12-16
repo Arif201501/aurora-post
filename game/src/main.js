@@ -206,6 +206,7 @@ function frame(now) {
     if (S.hintReadyAt) S.hintReadyAt += shift;
     if (S.cooldownUntil) S.cooldownUntil += shift;
     if (S.toastUntil) S.toastUntil += shift;
+    for (const m of S.wrongMarks) m.at += shift;
   }
   if (S.lensActive && now > S.lensUntil) setLens(false);
   if (S.toastUntil && now > S.toastUntil) { $('toast').textContent = ''; S.toastUntil = 0; }
@@ -245,11 +246,13 @@ function markAt(x, y, side) {
     S.streak = 0;
     const deducted = Math.min(25, S.score);
     S.score -= deducted;
-    if (!S.relax && S.scene.spec.time > 0) S.timeLeft = Math.max(0, S.timeLeft - 3);
+    const timeCut = (!S.relax && S.scene.spec.time > 0) ? Math.min(3, S.timeLeft) : 0;
+    S.timeLeft -= timeCut;
     S.wrongMarks.push({ x, y, side, at: now });
     sfx.playWrong();
     const recent = S.wrongMarks.filter((m) => now - m.at < 4000).length;
-    const penalty = (!S.relax && S.scene.spec.time > 0) ? `−${deducted}, −3s` : `−${deducted}`;
+    const penalty = timeCut > 0
+      ? `−${deducted}, −${Number(timeCut.toFixed(1))}s` : `−${deducted}`;
     if (recent >= 3) {
       S.cooldownUntil = now + 1000;
       toast(`Three wrong taps — one slow breath. ${penalty}.`);
@@ -500,6 +503,10 @@ document.addEventListener('keydown', (event) => {
   S.cross.show = true;
 });
 document.addEventListener('keyup', (event) => {
+  // While paused or a dialog is open the lens clock is frozen; releasing B
+  // there must not burn the charge.
+  if (S.paused || $('overlay-map').classList.contains('open') ||
+      $('overlay-end').classList.contains('open')) return;
   if (event.key.toLowerCase() === 'b') setLens(false);
 });
 document.addEventListener('visibilitychange', () => {
