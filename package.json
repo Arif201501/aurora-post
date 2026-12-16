@@ -1,0 +1,1 @@
+{"license":"MIT","name":"aurora-post","private":true,"scripts":{"start":"node serve.ts","verify":"node tools/verify.mjs"},"type":"module","version":"1.0.0"}

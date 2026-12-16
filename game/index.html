@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora Post — The Night Mail Route</title>
+<style>
+  :root{
+    --ink:#f4ecd8; --ink-dim:#cbbfa3; --panel:#1b2340; --panel2:#232d52;
+    --gold:#ffc857; --teal:#39d0c4; --rose:#ff6b8a; --line:#3a4670;
+    --good:#7ee08a; --bad:#ff7a6b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;
+    background:radial-gradient(1200px 700px at 50% -10%,#2b3a6e 0%,#141b36 55%,#0c1126 100%);
+    color:var(--ink); min-height:100vh;
+  }
+  body.contrast{--ink:#ffffff;--ink-dim:#e8e8e8;--panel:#000000;--panel2:#111111;--line:#ffffff;--gold:#ffe600;--teal:#00ffff}
+  .wrap{max-width:1260px;margin:0 auto;padding:10px 14px 14px}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .stamp{
+    width:52px;height:52px;border:3px dashed var(--gold);border-radius:8px;
+    display:grid;place-items:center;font-size:26px;background:#101736;flex:0 0 auto;
+  }
+  h1{font-size:30px;margin:0;letter-spacing:.5px}
+  h1 .sub{display:block;font-size:13px;color:var(--ink-dim);font-weight:normal;letter-spacing:2px;text-transform:uppercase}
+  .route{margin-left:auto;text-align:right;color:var(--ink-dim);font-size:13px;line-height:1.5}
+  .route b{color:var(--gold)}
+  .hud{
+    display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin:10px 0 8px;
+  }
+  .chip{
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:10px;padding:5px 12px;min-width:92px;
+  }
+  .chip .k{display:block;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--ink-dim)}
+  .chip .v{display:block;font-size:21px;font-weight:bold;line-height:1.15}
+  .chip.left{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+  .chip.left .v{color:var(--gold)}
+  .chip.time.low .v{color:var(--bad)}
+  .dots{display:flex;gap:4px;align-items:center;padding-top:4px}
+  .dots i{width:11px;height:11px;border-radius:50%;background:#39436e;border:1px solid var(--line);display:block}
+  .dots i.found{background:var(--good);border-color:var(--good)}
+  .boards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .board{position:relative}
+  .board .tag{
+    position:absolute;top:8px;left:8px;z-index:3;background:rgba(10,14,32,.82);
+    border:1px solid var(--line);border-radius:999px;padding:2px 12px;font-size:13px;font-weight:bold;
+  }
+  .board .tag b{color:var(--teal)}
+  canvas.scene{
+    width:100%;height:auto;display:block;border-radius:14px;border:2px solid var(--line);
+    background:#101736;cursor:crosshair;touch-action:manipulation;
+  }
+  canvas.scene:focus{outline:3px solid var(--gold);outline-offset:2px}
+  .lens-on canvas#right{border-color:var(--teal);box-shadow:0 0 18px rgba(57,208,196,.55)}
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  button{
+    font:inherit;font-weight:bold;color:var(--ink);background:linear-gradient(180deg,#2c3866,#1d2749);
+    border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;
+  }
+  button:hover{border-color:var(--gold)}
+  button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  button[aria-pressed="true"]{background:linear-gradient(180deg,#0f5f59,#0a423e);border-color:var(--teal)}
+  button.primary{background:linear-gradient(180deg,#e8a93c,#c07f1d);color:#241703;border-color:#ffdf9e}
+  button:disabled{opacity:.45;cursor:default}
+  .keys{color:var(--ink-dim);font-size:12.5px;margin-left:auto}
+  .toast{
+    min-height:24px;margin-top:8px;font-size:16px;color:var(--gold);font-weight:bold;
+  }
+  .overlay{
+    position:fixed;inset:0;background:rgba(6,9,22,.78);display:none;place-items:center;z-index:10;padding:16px;
+  }
+  .overlay.open{display:grid}
+  .card{
+    background:linear-gradient(180deg,#26315c,#171f3f);border:2px solid var(--gold);border-radius:18px;
+    max-width:860px;width:100%;padding:22px 26px;box-shadow:0 24px 60px rgba(0,0,0,.6);text-align:center;
+  }
+  .card h2{margin:0 0 4px;font-size:30px}
+  .card p{color:var(--ink-dim);margin:6px 0 14px}
+  .stars{font-size:52px;letter-spacing:10px;color:#4a557f;line-height:1.1}
+  .stars .on{color:var(--gold);text-shadow:0 0 18px rgba(255,200,87,.8)}
+  .breakdown{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+  .mapgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+  .worldcol h3{margin:0 0 8px;font-size:15px;letter-spacing:1px}
+  .node{
+    width:100%;margin:0 0 8px;padding:10px 6px;border-radius:12px;text-align:center;
+  }
+  .node .n{display:block;font-size:19px}
+  .node .s{display:block;color:var(--gold);font-size:15px;letter-spacing:2px;min-height:19px}
+  .node.locked{opacity:.45}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (max-width:760px){
+    .boards{grid-template-columns:1fr}
+    h1{font-size:23px}
+    .route{display:none}
+    .mapgrid{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="stamp" aria-hidden="true">✉</div>
+    <h1>Aurora Post <span class="sub">The Night Mail Route · spot the difference</span></h1>
+    <div class="route">Deliver every letter before dawn.<br>Two pictures, one route — <b>find what changed</b>.</div>
+  </header>
+
+  <div class="hud" role="status" aria-label="Game status">
+    <div class="chip"><span class="k">Level</span><span class="v" id="hud-level">1 · Aurora Post</span></div>
+    <div class="chip"><span class="k">Found</span><span class="v" id="hud-found">0 / 5</span></div>
+    <div class="chip left"><span class="k">Still to find</span><span class="v" id="hud-left">5 left</span></div>
+    <div class="chip time" id="chip-time"><span class="k">Time</span><span class="v" id="hud-time">--:--</span></div>
+    <div class="chip"><span class="k">Score</span><span class="v" id="hud-score">0</span></div>
+    <div class="chip"><span class="k">Streak</span><span class="v" id="hud-streak">×1</span></div>
+    <div class="chip"><span class="k">Progress</span><span class="dots" id="hud-dots" aria-hidden="true"></span></div>
+  </div>
+
+  <div class="boards" id="boards">
+    <div class="board">
+      <span class="tag">A · <b>Original</b></span>
+      <canvas class="scene" id="left" width="760" height="520" tabindex="0"
+        aria-label="Original picture. Use arrow keys to move the crosshair, Enter to mark a difference."></canvas>
+    </div>
+    <div class="board">
+      <span class="tag">B · <b>Changed copy</b></span>
+      <canvas class="scene" id="right" width="760" height="520" tabindex="0"
+        aria-label="Changed copy. Click a difference, or hold B for the blink lens."></canvas>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="btn-hint" type="button">Hint <span id="hint-count">(3)</span></button>
+    <button id="btn-lens" type="button" aria-pressed="false">Blink lens <span id="lens-count">(3)</span></button>
+    <button id="btn-zoom" type="button" aria-pressed="false">Zoom</button>
+    <button id="btn-relax" type="button" aria-pressed="false">Relax</button>
+    <button id="btn-map" type="button">Route map</button>
+    <button id="btn-restart" type="button">Restart</button>
+    <button id="btn-pause" type="button" aria-pressed="false">Pause</button>
+    <button id="btn-mute" type="button" aria-pressed="false">Sound</button>
+    <button id="btn-contrast" type="button" aria-pressed="false">Contrast</button>
+    <button id="btn-motion" type="button" aria-pressed="false">Calm motion</button>
+    <span class="keys">Click either picture · Arrows + Enter · H hint · hold B lens · Z zoom · P pause · R restart · M mute</span>
+  </div>
+
+  <div class="toast" id="toast" aria-hidden="true"></div>
+  <p class="sr" id="live" aria-live="polite"></p>
+</div>
+
+<div class="overlay" id="overlay-map" role="dialog" aria-modal="true" aria-labelledby="map-title">
+  <div class="card">
+    <h2 id="map-title">The Night Mail Route</h2>
+    <p>Twelve stops, four worlds. Earn stars for clean, quick deliveries — hints and wrong taps cost them.</p>
+    <div class="mapgrid" id="map-grid"></div>
+    <button class="primary" id="btn-map-close" type="button">Back to the route</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay-end" role="dialog" aria-modal="true" aria-labelledby="end-title">
+  <div class="card">
+    <h2 id="end-title">Delivered!</h2>
+    <div class="stars" id="end-stars" aria-label="Stars earned"></div>
+    <p id="end-line">Every difference found.</p>
+    <div class="breakdown" id="end-breakdown"></div>
+    <div class="controls" style="justify-content:center">
+      <button id="btn-end-map" type="button">Route map</button>
+      <button id="btn-end-retry" type="button">Play again</button>
+      <button class="primary" id="btn-end-next" type="button">Next stop →</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
