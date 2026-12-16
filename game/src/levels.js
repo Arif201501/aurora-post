@@ -203,7 +203,7 @@ export function buildLevel(levelIndex) {
   const flippable = ['fox', 'crab', 'turtle', 'parrot', 'boat', 'sled', 'camel',
                      'sign', 'flag', 'mailbox', 'train', 'palm', 'lamp', 'tent', 'snowman'];
   // Count only where the painter really draws n sub-elements.
-  const countable = ['cabin', 'hut', 'tent', 'pine', 'palm', 'tree', 'vine', 'snowman',
+  const countable = ['cabin', 'tent', 'pine', 'palm', 'tree', 'vine', 'snowman',
                      'snowball', 'sled', 'crate', 'jar', 'sign', 'fence', 'camel', 'cart',
                      'cactus', 'rug', 'rock', 'train', 'signal', 'flower', 'lighthouse',
                      'boat', 'turtle', 'shell'];
@@ -235,8 +235,9 @@ export function buildLevel(levelIndex) {
     if (kind === 'lit') after.lit = !before.lit;
     if (kind === 'scale') after.s = Math.round(before.s * (k % 2 ? 1.38 : 0.68));
     if (kind === 'move') {
-      // Step toward whichever side keeps clear of the other differences.
-      const others = picked.filter((j) => j !== idx).map((j) => objects[j]);
+      // Step toward whichever side keeps clear of every other object, so the
+      // moved piece never lands hidden behind a neighbour.
+      const others = objects.filter((_, j) => j !== idx);
       const clearance = (dx) => Math.min(...others.map((o) => Math.hypot(before.x + dx - o.x, before.y - o.y)), 999);
       const options = [64, -64].filter((dx) => before.x + dx >= 48 && before.x + dx <= W - 48);
       const dx = options.sort((a, b) => clearance(b) - clearance(a))[0] ?? 64;

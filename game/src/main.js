@@ -50,7 +50,8 @@ function multiplier() {
 }
 
 function fmtTime(sec) {
-  if (!S.scene || S.scene.spec.time === 0 || S.relax) return '∞ relax';
+  if (S.relax) return '∞ relax';
+  if (!S.scene || S.scene.spec.time === 0) return 'no clock';
   const s = Math.max(0, Math.ceil(sec));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
@@ -336,15 +337,18 @@ function finishLevel(won) {
 function closeOverlays() {
   $('overlay-map').classList.remove('open');
   $('overlay-end').classList.remove('open');
+  if (S.mapPause) { S.mapPause = false; S.paused = false; syncHud(); }
 }
 
 function openMap() {
+  // Reading the map must not burn the clock.
+  if (!SHOT && !S.over && !S.paused) { S.paused = true; S.mapPause = true; }
   const grid = $('map-grid');
   grid.innerHTML = WORLDS.map((world, wi) => `
     <div class="worldcol"><h3>${world.icon} ${world.name}</h3>
     ${[0, 1, 2].map((k) => {
       const idx = wi * 3 + k;
-      const locked = idx > progress.unlocked && !SHOT;
+      const locked = idx > progress.unlocked;
       const stars = '★'.repeat(progress.stars[idx]) + '☆'.repeat(3 - progress.stars[idx]);
       return `<button type="button" class="node ${locked ? 'locked' : ''}" data-level="${idx}" ${locked ? 'disabled' : ''}>
         <span class="n">${locked ? '✕' : '✉'} Stop ${idx + 1}</span>
@@ -439,7 +443,7 @@ document.addEventListener('keydown', (event) => {
   else if (key === 'arrowup' || key === 'w') S.cross.y = Math.max(0, S.cross.y - step);
   else if (key === 'arrowdown' || key === 's') S.cross.y = Math.min(H, S.cross.y + step);
   else if (key === 'enter' || key === ' ') {
-    if (document.activeElement?.tagName === 'BUTTON' && key === ' ') return;
+    if (document.activeElement?.tagName === 'BUTTON') return;
     S.cross.show = true;
     markAt(S.cross.x, S.cross.y, 'right');
     return;
@@ -483,11 +487,13 @@ function setupShot() {
     progress.stars = [3, 3, 2, 3, 2, 0, 0, 0, 0, 0, 0, 0];
     progress.unlocked = 5;
     startLevel(5);
+    toast('');
     openMap();
   } else if (SHOT === 'win') {
     startLevel(5);
     S.scene.diffs.forEach((d) => S.found.add(d.id));
-    S.score = 1150; S.bestStreak = 7; S.timeLeft = 71;
+    S.score = 1150; S.streak = 7; S.bestStreak = 7; S.timeLeft = 71;
+    toast('');
     finishLevel(true);
   }
   syncHud();

@@ -285,7 +285,10 @@ Object.assign(PAINTERS, {
     line(g, x, y, x + w, y + h, 'rgba(60,36,16,.65)', 5);
     line(g, x + w, y, x, y + h, 'rgba(60,36,16,.65)', 5);
     rrect(g, o.x - 17, o.y - 11, 34, 22, 3, '#ffffff'); outline(g, 2);
-    for (let i = 0; i < o.n; i++) line(g, o.x - 11 + i * 8, o.y - 5, o.x - 11 + i * 8, o.y + 5, INK, 2);
+    for (let i = 0; i < o.n; i++) {
+      const lx = o.n === 1 ? o.x : o.x - 11 + (i / (o.n - 1)) * 22;
+      line(g, lx, o.y - 5, lx, o.y + 5, INK, 2);
+    }
   },
   barrel(g, o) {
     const w = o.s * 0.86, h = o.s * 1.05, x = o.x - w / 2, y = o.y - h / 2;
@@ -420,7 +423,10 @@ Object.assign(PAINTERS, {
     g.lineTo(o.x + o.s * 0.34, o.y - o.s * 0.28); g.lineTo(o.x + o.s * 0.56, o.y + o.s * 0.34);
     g.closePath(); g.fillStyle = o.c; g.fill(); outline(g, 2);
     line(g, o.x - o.s * 0.05, o.y - o.s * 0.44, o.x + o.s * 0.02, o.y + o.s * 0.1, 'rgba(29,36,64,.45)', 3);
-    for (let i = 0; i < o.n; i++) circle(g, o.x - o.s * 0.3 + i * o.s * 0.3, o.y + o.s * 0.16, 4, 'rgba(255,255,255,.6)');
+    for (let i = 0; i < o.n; i++) {
+      const fx = o.n === 1 ? 0 : -0.3 + (i / (o.n - 1)) * 0.6;
+      circle(g, o.x + fx * o.s, o.y + o.s * 0.16, 4, 'rgba(255,255,255,.6)');
+    }
   },
 });
 
